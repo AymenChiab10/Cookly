@@ -1,7 +1,8 @@
 ﻿import React from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Switch, View } from 'react-native';
 import { AppText } from '@/components/atoms/AppText';
 import { useAuthStore } from '@/domains/auth/useAuthStore';
+import { useRecipesStore } from '@/domains/recipes/useRecipesStore';
 import { useTheme } from '@/theme/ThemeContext';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -13,12 +14,15 @@ import { AppLayout } from '@/components/templates/AppLayout';
 const Tabs = createBottomTabNavigator<AppTabParamList>();
 const Root = createNativeStackNavigator<RootStackParamList>();
 function TabIcon({ symbol, color }: { symbol: string; color: string }) { return <AppText style={[styles.icon, { color }]}>{symbol}</AppText>; }
-const styles = StyleSheet.create({ icon: { fontSize: 24, lineHeight: 26 }, profileContent: { gap: 16 }, splash: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 } });
+const styles = StyleSheet.create({ icon: { fontSize: 24, lineHeight: 26 }, profileContent: { gap: 16 }, profileSettingText: { flex: 1 }, profileSetting: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }, splash: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 } });
 function ShoppingScreen() { return <PlaceholderScreen title="Liste de courses" description="Vos ingrédients sélectionnés seront rassemblés ici." />; }
 function ProfileScreen() {
+ const { theme } = useTheme();
  const user = useAuthStore(state => state.currentUser);
  const signOut = useAuthStore(state => state.signOut);
- return <AppLayout><View style={styles.profileContent}><AppText variant="title">Mon profil</AppText><AppText>{user?.name ?? 'Utilisateur Cookly'}</AppText><AppText muted>{user?.email ?? ''}</AppText><Button title="Se déconnecter" secondary onPress={signOut} /></View></AppLayout>;
+ const errorSimulationEnabled = useRecipesStore(state => state.errorSimulationEnabled);
+ const setErrorSimulation = useRecipesStore(state => state.setErrorSimulation);
+ return <AppLayout><View style={styles.profileContent}><AppText variant="title">Mon profil</AppText><AppText>{user?.name ?? 'Utilisateur Cookly'}</AppText><AppText muted>{user?.email ?? ''}</AppText><View style={[styles.profileSetting, { borderColor: theme.colors.border }]}><View style={styles.profileSettingText}><AppText>Simuler des erreurs</AppText><AppText variant="caption" muted>Environ une requête sur trois échoue.</AppText></View><Switch value={errorSimulationEnabled} onValueChange={setErrorSimulation} trackColor={{ false: theme.colors.border, true: theme.colors.accent }} /></View><Button title="Se déconnecter" secondary onPress={signOut} /></View></AppLayout>;
 }
 function MainTabs() {
  const { theme } = useTheme();
@@ -43,4 +47,5 @@ export function RootNavigator() {
   {userId ? <><Root.Screen name="Main" component={MainTabs} options={{ headerShown: false }} /><Root.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profil' }} /></> : <Root.Screen name="Auth" component={AuthNavigator} options={{ headerShown: false }} />}
  </Root.Navigator>;
 }
+
 
