@@ -7,15 +7,14 @@ import { useTheme } from '@/theme/ThemeContext';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthNavigator, DiscoverNavigator, JournalNavigator, RecipesNavigator, type AppTabParamList, type RootStackParamList } from './navigators';
-import { PlaceholderScreen } from '@/screens/PlaceholderScreen';
 import { Button } from '@/components/atoms/Button';
 import { AppLayout } from '@/components/templates/AppLayout';
+import { ShoppingScreen } from '@/screens/shopping/ShoppingScreen';
 
 const Tabs = createBottomTabNavigator<AppTabParamList>();
 const Root = createNativeStackNavigator<RootStackParamList>();
 function TabIcon({ symbol, color }: { symbol: string; color: string }) { return <AppText style={[styles.icon, { color }]}>{symbol}</AppText>; }
 const styles = StyleSheet.create({ icon: { fontSize: 24, lineHeight: 26 }, profileContent: { gap: 16 }, profileSettingText: { flex: 1 }, profileSetting: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }, splash: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 } });
-function ShoppingScreen() { return <PlaceholderScreen title="Liste de courses" description="Vos ingrédients sélectionnés seront rassemblés ici." />; }
 function ProfileScreen() {
  const { theme } = useTheme();
  const user = useAuthStore(state => state.currentUser);
@@ -47,5 +46,6 @@ export function RootNavigator() {
   {userId ? <><Root.Screen name="Main" component={MainTabs} options={{ headerShown: false }} /><Root.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profil' }} /></> : <Root.Screen name="Auth" component={AuthNavigator} options={{ headerShown: false }} />}
  </Root.Navigator>;
 }
+
 
 
