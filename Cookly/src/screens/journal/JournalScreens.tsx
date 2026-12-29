@@ -59,7 +59,7 @@ export function JournalFormScreen({ route, navigation }: FormProps) {
   const id = addEntry({ userId, recipeId: selected.id, recipeTitle: selected.title, cookedAt, rating, comment: comment.trim(), ...(photoUri ? { photoUri } : {}) });
   navigation.replace('JournalDetail', { entryId: id });
  }
- return <AppLayout><View style={styles.form}><AppText variant="title">Ajouter une réalisation</AppText><AppText muted>Choisissez une recette pour commencer votre souvenir.</AppText>
+ return <AppLayout><View style={styles.form}><AppText variant="title">Ajouter une réalisation</AppText><AppText muted>Choisissez une recette pour commencer votre souvenir.</AppText><Button title="Scanner un QR code" secondary onPress={() => navigation.navigate('ScanRecipe')} />
   <AppText style={styles.label}>Recette</AppText>{recipes.map(recipe => <Pressable key={recipe.id} accessibilityRole="button" accessibilityState={{ selected: selectedId === recipe.id }} onPress={() => setSelectedId(recipe.id)} style={[styles.recipeChoice, { borderColor: theme.colors.border, backgroundColor: selectedId === recipe.id ? theme.colors.accent + '22' : theme.colors.surface }]}><AppText>{selectedId === recipe.id ? '● ' : '○ '}{recipe.title}</AppText></Pressable>)}
   <Input label="Date de réalisation (AAAA-MM-JJ)" value={cookedAt} onChangeText={setCookedAt} placeholder="2026-12-29" />
   <AppText style={styles.label}>Votre note</AppText><RatingPicker value={rating} onChange={setRating} />
