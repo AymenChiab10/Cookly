@@ -24,6 +24,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Cookly utilise la caméra pour photographier vos recettes et vos plats réalisés.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Cookly accède à votre photothèque pour ajouter une photo à une recette ou à votre carnet.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
