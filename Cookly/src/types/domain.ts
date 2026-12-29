@@ -44,6 +44,7 @@ export type JournalEntry = {
   id: string;
   userId: string;
   recipeId: string;
+  recipeTitle: string;
   cookedAt: string;
   photoUri?: string;
   rating: 1 | 2 | 3 | 4 | 5;
