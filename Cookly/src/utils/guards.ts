@@ -9,7 +9,7 @@ export function isDifficulty(value: unknown): value is Difficulty {
   return typeof value === 'string' && DIFFICULTIES.some(item => item === value);
 }
 
-function isIngredient(value: unknown): value is Ingredient {
+export function isIngredient(value: unknown): value is Ingredient {
   if (typeof value !== 'object' || value === null) return false;
   const item = value as Record<string, unknown>;
   return typeof item.name === 'string' && item.name.trim().length > 0 &&
@@ -29,4 +29,11 @@ export function isRecipe(value: unknown): value is Recipe {
     Array.isArray(item.steps) && item.steps.length > 0 && item.steps.every(step => typeof step === 'string' && step.trim().length > 0) &&
     (item.description === undefined || typeof item.description === 'string') &&
     (item.image === undefined || typeof item.image === 'string');
+}
+
+export function isRecipeCatalog(value: unknown): value is Recipe[] {
+  if (!Array.isArray(value) || !value.every(isRecipe)) return false;
+  const ids = new Set(value.map(recipe => recipe.id));
+  const categories = new Set(value.map(recipe => recipe.category));
+  return ids.size === value.length && value.length >= 20 && categories.size >= 5;
 }
