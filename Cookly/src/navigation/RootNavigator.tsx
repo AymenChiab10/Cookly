@@ -1,33 +1,111 @@
-﻿import React from 'react';
-import { ActivityIndicator, StyleSheet, Switch, View } from 'react-native';
-import { AppText } from '@/components/atoms/AppText';
-import { useAuthStore } from '@/domains/auth/useAuthStore';
-import { useRecipesStore } from '@/domains/recipes/useRecipesStore';
-import { useTheme } from '@/theme/ThemeContext';
+﻿import React, { useState } from 'react';
+import { ActivityIndicator, Alert, Modal, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthNavigator, DiscoverNavigator, JournalNavigator, RecipesNavigator, type AppTabParamList, type RootStackParamList } from './navigators';
+import { ShoppingScreen } from '@/screens/shopping/ShoppingScreen';
+import { keepLocalCopy, pick, types } from '@react-native-documents/picker';
+import RNFS from 'react-native-fs';
+import ShareNative from 'react-native-share';
+import { AppText } from '@/components/atoms/AppText';
 import { Button } from '@/components/atoms/Button';
 import { AppLayout } from '@/components/templates/AppLayout';
-import { ShoppingScreen } from '@/screens/shopping/ShoppingScreen';
+import { useAuthStore } from '@/domains/auth/useAuthStore';
 import { useJournalStore } from '@/domains/journal/useJournalStore';
 import { useFavoritesStore } from '@/domains/recipes/useFavoritesStore';
 import { usePersonalRecipesStore } from '@/domains/recipes/usePersonalRecipesStore';
+import { useRecipesStore } from '@/domains/recipes/useRecipesStore';
+import { useTheme } from '@/theme/ThemeContext';
+import { isRecipe } from '@/utils/guards';
+
+const styles = StyleSheet.create({
+ icon: { fontSize: 24, lineHeight: 26 },
+ profileContent: { gap: 16 },
+ stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+ stat: { width: '47%', borderRadius: 16, padding: 14, gap: 4, backgroundColor: '#A3B18A22' },
+ statValue: { fontSize: 20, fontWeight: '800' },
+ profileSettingText: { flex: 1 },
+ profileSetting: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+ modalBackdrop: { flex: 1, justifyContent: 'center', padding: 22, backgroundColor: '#0008' },
+ modalCard: { borderRadius: 24, padding: 20, gap: 12 },
+ jsonInput: { minHeight: 150, maxHeight: 280, borderWidth: 1, borderRadius: 14, padding: 12, textAlignVertical: 'top' },
+ splash: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+});
 
 const Tabs = createBottomTabNavigator<AppTabParamList>();
 const Root = createNativeStackNavigator<RootStackParamList>();
 function TabIcon({ symbol, color }: { symbol: string; color: string }) { return <AppText style={[styles.icon, { color }]}>{symbol}</AppText>; }
-const styles = StyleSheet.create({ icon: { fontSize: 24, lineHeight: 26 }, profileContent: { gap: 16 }, stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, stat: { width: '47%', borderRadius: 16, padding: 14, gap: 4, backgroundColor: '#A3B18A22' }, statValue: { fontSize: 20, fontWeight: '800' }, profileSettingText: { flex: 1 }, profileSetting: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }, splash: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 } });
+
 function ProfileScreen() {
- const { theme } = useTheme();
+ const { theme, toggleTheme } = useTheme();
  const user = useAuthStore(state => state.currentUser);
  const signOut = useAuthStore(state => state.signOut);
  const errorSimulationEnabled = useRecipesStore(state => state.errorSimulationEnabled);
  const setErrorSimulation = useRecipesStore(state => state.setErrorSimulation);
  const journalStats = useJournalStore(state => user ? state.getStats(user.id) : { count: 0, averageRating: 0 });
  const favorites = useFavoritesStore(state => user ? (state.byUser[user.id] ?? []).length : 0);
- const personalCount = usePersonalRecipesStore(state => user ? (state.byUser[user.id] ?? []).length : 0);
- return <AppLayout><View style={styles.profileContent}><AppText variant="title">Mon profil</AppText><AppText>{user?.name ?? 'Utilisateur Cookly'}</AppText><AppText muted>{user?.email ?? ''}</AppText><View style={styles.stats}><Stat label="Favoris" value={String(favorites)} /><Stat label="Recettes créées" value={String(personalCount)} /><Stat label="Plats réalisés" value={String(journalStats.count)} /><Stat label="Note moyenne" value={journalStats.count ? `${journalStats.averageRating.toFixed(1)} / 5` : '—'} /></View><View style={[styles.profileSetting, { borderColor: theme.colors.border }]}><View style={styles.profileSettingText}><AppText>Simuler des erreurs</AppText><AppText variant="caption" muted>Environ une requête sur trois échoue.</AppText></View><Switch value={errorSimulationEnabled} onValueChange={setErrorSimulation} trackColor={{ false: theme.colors.border, true: theme.colors.accent }} /></View><Button title="Se déconnecter" secondary onPress={signOut} /></View></AppLayout>;
+ const personalRecipes = usePersonalRecipesStore(state => user ? state.byUser[user.id] ?? [] : []);
+ const importRecipes = usePersonalRecipesStore(state => state.importRecipes);
+ const [importVisible, setImportVisible] = useState(false);
+ const [importText, setImportText] = useState('');
+ const [importMessage, setImportMessage] = useState<string | null>(null);
+ const [busy, setBusy] = useState(false);
+
+ async function exportRecipes() {
+  if (!user || personalRecipes.length === 0) return;
+  setBusy(true);
+  try {
+   const directory = `${RNFS.DocumentDirectoryPath}/cookly-exports`;
+   await RNFS.mkdir(directory);
+   const fileName = `cookly-recettes-${new Date().toISOString().slice(0, 10)}.json`;
+   const filePath = `${directory}/${fileName}`;
+   await RNFS.writeFile(filePath, JSON.stringify(personalRecipes, null, 2), 'utf8');
+   await ShareNative.open({ url: `file://${filePath}`, type: 'application/json', filename: fileName, title: 'Exporter mes recettes Cookly', failOnCancel: false });
+  } catch (error) {
+   Alert.alert('Export impossible', error instanceof Error ? error.message : 'Le fichier JSON n’a pas pu être créé.');
+  } finally { setBusy(false); }
+ }
+
+ function importJson(json: string) {
+  if (!user) return;
+  try {
+   const parsed: unknown = JSON.parse(json);
+   if (!Array.isArray(parsed)) throw new Error('Le JSON doit contenir un tableau de recettes.');
+   const validRecipes = parsed.filter(isRecipe);
+   const result = importRecipes(user.id, parsed);
+   setImportMessage(`${result.imported} recette(s) importée(s), ${parsed.length - validRecipes.length} ignorée(s).`);
+   setImportText('');
+  } catch (error) {
+   setImportMessage(error instanceof Error ? error.message : 'Le fichier JSON est invalide.');
+  }
+ }
+
+ async function importFromFile() {
+  setBusy(true);
+  try {
+   const [document] = await pick({ type: [types.json], mode: 'import' });
+   if (!document) return;
+   const [localFile] = await keepLocalCopy({ files: [{ uri: document.uri, fileName: document.name ?? `cookly-import-${Date.now()}.json` }], destination: 'cachesDirectory' });
+   if (localFile?.status !== 'success' || !localFile.localUri) throw new Error('Le fichier sélectionné n’a pas pu être lu.');
+   const content = await RNFS.readFile(localFile.localUri, 'utf8');
+   importJson(content);
+  } catch (error) {
+   const message = error instanceof Error ? error.message : 'La sélection du fichier a échoué.';
+   if (!message.toLowerCase().includes('cancel')) Alert.alert('Import impossible', message);
+  } finally { setBusy(false); }
+ }
+
+ return <><AppLayout><View style={styles.profileContent}>
+  <AppText variant="title">Mon profil</AppText><AppText>{user?.name ?? 'Utilisateur Cookly'}</AppText><AppText muted>{user?.email ?? ''}</AppText>
+  <View style={styles.stats}><Stat label="Favoris" value={String(favorites)} /><Stat label="Recettes créées" value={String(personalRecipes.length)} /><Stat label="Plats réalisés" value={String(journalStats.count)} /><Stat label="Note moyenne" value={journalStats.count ? `${journalStats.averageRating.toFixed(1)} / 5` : '—'} /></View>
+  <View style={[styles.profileSetting, { borderColor: theme.colors.border }]}><View style={styles.profileSettingText}><AppText>Thème sombre</AppText><AppText variant="caption" muted>Votre préférence est enregistrée.</AppText></View><Switch value={theme.mode === 'dark'} onValueChange={toggleTheme} trackColor={{ false: theme.colors.border, true: theme.colors.accent }} /></View>
+  <View style={[styles.profileSetting, { borderColor: theme.colors.border }]}><View style={styles.profileSettingText}><AppText>Simuler des erreurs</AppText><AppText variant="caption" muted>Environ une requête sur trois échoue.</AppText></View><Switch value={errorSimulationEnabled} onValueChange={setErrorSimulation} trackColor={{ false: theme.colors.border, true: theme.colors.accent }} /></View>
+  <Button title={busy ? 'Préparation…' : 'Exporter mes recettes JSON'} secondary onPress={exportRecipes} disabled={busy || personalRecipes.length === 0} />
+  <Button title="Importer un fichier JSON" secondary onPress={() => { setImportMessage(null); setImportVisible(true); }} disabled={busy} />
+  <Button title="Se déconnecter" secondary onPress={signOut} />
+ </View></AppLayout>
+ <Modal visible={importVisible} transparent animationType="slide" onRequestClose={() => setImportVisible(false)}><View style={styles.modalBackdrop}><View style={[styles.modalCard, { backgroundColor: theme.colors.surface }]}><AppText variant="title">Importer des recettes</AppText><AppText muted>Choisissez un export Cookly ou collez un tableau JSON.</AppText><Button title="Choisir un fichier JSON" onPress={importFromFile} disabled={busy} />{busy ? <ActivityIndicator color={theme.colors.primary} /> : null}<TextInput accessibilityLabel="Contenu JSON à importer" multiline value={importText} onChangeText={setImportText} placeholder="[{ ... }]" placeholderTextColor={theme.colors.muted} style={[styles.jsonInput, { color: theme.colors.text, borderColor: theme.colors.border }]} />{importMessage ? <AppText accessibilityRole="alert" style={{ color: theme.colors.accent }}>{importMessage}</AppText> : null}<Button title="Importer le texte JSON" onPress={() => importJson(importText)} disabled={importText.trim().length === 0 || busy} /><Button title="Fermer" secondary onPress={() => setImportVisible(false)} /></View></View></Modal>
+ </>;
 }
 function Stat({ label, value }: { label: string; value: string }) { return <View style={styles.stat}><AppText style={styles.statValue}>{value}</AppText><AppText variant="caption" muted>{label}</AppText></View>; }
 function MainTabs() {
@@ -53,6 +131,3 @@ export function RootNavigator() {
   {userId ? <><Root.Screen name="Main" component={MainTabs} options={{ headerShown: false }} /><Root.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profil' }} /></> : <Root.Screen name="Auth" component={AuthNavigator} options={{ headerShown: false }} />}
  </Root.Navigator>;
 }
-
-
-

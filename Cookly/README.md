@@ -13,7 +13,7 @@
 - Scan de QR `cookly://recipe/{id}` et QR partageable pour les recettes personnelles.
 - Thème clair/sombre mémorisé localement.
 
-L’import et l’export JSON sont disponibles au niveau du store mais leur interface utilisateur reste à intégrer.
+Les recettes personnelles peuvent être exportées en fichier JSON via le menu de partage natif. L’import accepte un fichier JSON choisi sur l’appareil ou un tableau collé dans le profil ; les entrées invalides sont ignorées et les recettes existantes sont conservées.
 
 ## Stack
 
@@ -98,7 +98,7 @@ Préparer un compte et quelques données de démonstration avant la soutenance. 
 - L’authentification est locale : pas de synchronisation ni de récupération de compte.
 - Les données personnelles sont conservées sur l’appareil. La suppression des données de l’application peut les faire perdre.
 - Les photos sont copiées dans le dossier privé de l’application ; elles ne sont pas synchronisées.
-- L’import/export JSON a sa logique de validation et de store, mais pas encore d’interface utilisateur.
+- Les URI photo locales d’une recette ne sont pas incorporées dans l’export JSON ; les recettes importées conservent leurs autres données, mais pas le fichier photo associé.
 - Le build natif doit être vérifié sur une machine configurée avec Android SDK ; cette vérification n’est pas incluse dans cet environnement.
 
 ## Git
