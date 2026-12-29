@@ -3,6 +3,9 @@ import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/
 import { StatusBar } from 'react-native';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
+import { install } from 'react-native-quick-crypto';
+
+install();
 
 function AppContent() {
  const { theme } = useTheme();
