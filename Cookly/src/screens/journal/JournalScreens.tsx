@@ -6,8 +6,8 @@ import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { AppLayout } from '@/components/templates/AppLayout';
 import { useAuthStore } from '@/domains/auth/useAuthStore';
-import { useJournalStore } from '@/domains/journal/useJournalStore';
-import { usePersonalRecipesStore } from '@/domains/recipes/usePersonalRecipesStore';
+import { EMPTY_JOURNAL_ENTRIES, useJournalStore } from '@/domains/journal/useJournalStore';
+import { EMPTY_PERSONAL_RECIPES, usePersonalRecipesStore } from '@/domains/recipes/usePersonalRecipesStore';
 import { useRecipesStore } from '@/domains/recipes/useRecipesStore';
 import type { JournalEntry } from '@/types/domain';
 import type { JournalStackParamList } from '@/navigation/navigators';
@@ -25,9 +25,12 @@ type ListProps = NativeStackScreenProps<JournalStackParamList, 'JournalHome'>;
 export function JournalScreen({ navigation }: ListProps) {
  const { theme } = useTheme();
  const userId = useAuthStore(state => state.currentUserId);
- const entries = useJournalStore(state => userId ? state.getEntries(userId) : []);
+ const allEntries = useJournalStore(state => state.entries);
+ const entries = useMemo(() => userId
+  ? allEntries.filter(entry => entry.userId === userId).sort((a, b) => b.cookedAt.localeCompare(a.cookedAt))
+  : EMPTY_JOURNAL_ENTRIES, [allEntries, userId]);
  const recipes = useRecipesStore(state => state.recipes);
- const personal = usePersonalRecipesStore(state => userId ? state.byUser[userId] ?? [] : []);
+ const personal = usePersonalRecipesStore(state => userId ? state.byUser[userId] ?? EMPTY_PERSONAL_RECIPES : EMPTY_PERSONAL_RECIPES);
  const recipeNames = useMemo(() => new Map([...recipes, ...personal].map(recipe => [recipe.id, recipe.title])), [personal, recipes]);
  return <AppLayout><View style={styles.top}><View><AppText variant="title">Carnet de cuisine</AppText><AppText muted>Vos plats et vos souvenirs</AppText></View><Pressable accessibilityRole="button" onPress={() => navigation.navigate('NewJournalEntry', undefined)} style={[styles.add, { backgroundColor: theme.colors.primary }]}><AppText style={[styles.addText, { color: theme.colors.surface }]}>＋</AppText></Pressable></View>
   {entries.length === 0 ? <View style={styles.empty}><AppText style={styles.emoji}>📖</AppText><AppText style={styles.emptyTitle}>Votre carnet est vide</AppText><AppText muted>Notez votre prochaine réalisation culinaire.</AppText><Button title="Ajouter un plat réalisé" onPress={() => navigation.navigate('NewJournalEntry', undefined)} /></View> : entries.map(entry => <Pressable key={entry.id} onPress={() => navigation.navigate('JournalDetail', { entryId: entry.id })} style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
@@ -42,7 +45,7 @@ export function JournalFormScreen({ route, navigation }: FormProps) {
  const { theme } = useTheme();
  const userId = useAuthStore(state => state.currentUserId);
  const catalog = useRecipesStore(state => state.recipes);
- const personal = usePersonalRecipesStore(state => userId ? state.byUser[userId] ?? [] : []);
+ const personal = usePersonalRecipesStore(state => userId ? state.byUser[userId] ?? EMPTY_PERSONAL_RECIPES : EMPTY_PERSONAL_RECIPES);
  const addEntry = useJournalStore(state => state.addEntry);
  const recipes = useMemo(() => [...catalog, ...personal], [catalog, personal]);
  const [selectedId, setSelectedId] = useState(route.params?.recipeId ?? recipes[0]?.id ?? '');

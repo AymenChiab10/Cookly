@@ -8,6 +8,7 @@ type FavoritesState = {
   isFavorite: (userId: string, recipeId: string) => boolean;
   getFavoriteIds: (userId: string) => string[];
 };
+export const EMPTY_FAVORITES: readonly string[] = [];
 export const useFavoritesStore = create<FavoritesState>()(persist((set, get) => ({
   byUser: {},
   toggleFavorite: (userId, recipeId) => set(state => {

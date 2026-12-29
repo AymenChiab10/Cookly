@@ -5,6 +5,7 @@ import { isRecipe } from '@/utils/guards';
 import { zustandStorage } from '@/store/storage';
 
 type RecipeDraft = Omit<Recipe, 'id'>;
+export const EMPTY_PERSONAL_RECIPES: readonly Recipe[] = [];
 type PersonalRecipesState = {
   byUser: Record<string, Recipe[]>;
   saveRecipe: (userId: string, draft: RecipeDraft, recipeId?: string) => string;

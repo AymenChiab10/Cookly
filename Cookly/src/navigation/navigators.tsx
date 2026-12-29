@@ -1,4 +1,5 @@
-﻿import React from 'react';
+import React from 'react';
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SignInScreen, SignUpScreen, WelcomeScreen } from '@/screens/auth/AuthScreens';
 import { DiscoverScreen } from '@/screens/discover/DiscoverScreen';
@@ -14,7 +15,7 @@ export type RecipesStackParamList = { MyRecipes: undefined; RecipeForm: { recipe
 export type JournalStackParamList = { JournalHome: undefined; NewJournalEntry: { recipeId?: string } | undefined; JournalDetail: { entryId: string }; ScanRecipe: undefined };
 export type AppTabParamList = { DiscoverTab: undefined; RecipesTab: undefined; ShoppingTab: undefined; JournalTab: undefined };
 export type AuthStackParamList = { Welcome: undefined; SignIn: undefined; SignUp: undefined };
-export type RootStackParamList = { Auth: undefined; Main: undefined; Profile: undefined };
+export type RootStackParamList = { Landing: undefined; Auth: NavigatorScreenParams<AuthStackParamList> | undefined; Main: undefined; Profile: undefined };
 
 const Discover = createNativeStackNavigator<DiscoverStackParamList>();
 const Recipes = createNativeStackNavigator<RecipesStackParamList>();

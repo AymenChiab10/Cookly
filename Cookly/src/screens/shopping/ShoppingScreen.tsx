@@ -14,11 +14,14 @@ type ShoppingSection = SectionListData<ShoppingItem, { title: string; recipeId: 
 export function ShoppingScreen() {
  const userId = useAuthStore(state => state.currentUserId);
  const allItems = useShoppingStore(state => state.items);
- const progress = useShoppingStore(state => userId ? state.getProgress(userId) : { checked: 0, total: 0 });
  const toggleItem = useShoppingStore(state => state.toggleItem);
  const removeChecked = useShoppingStore(state => state.removeChecked);
  const clearUserList = useShoppingStore(state => state.clearUserList);
  const items = useMemo(() => allItems.filter(item => item.userId === userId), [allItems, userId]);
+ const progress = useMemo(() => ({
+  checked: items.filter(item => item.checked).length,
+  total: items.length,
+ }), [items]);
  const sections = useMemo<ShoppingSection[]>(() => {
   const grouped = new Map<string, ShoppingItem[]>();
   items.forEach(item => grouped.set(item.recipeId, [...(grouped.get(item.recipeId) ?? []), item]));

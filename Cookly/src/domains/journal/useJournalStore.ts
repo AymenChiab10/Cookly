@@ -4,6 +4,7 @@ import type { JournalEntry } from '@/types/domain';
 import { zustandStorage } from '@/store/storage';
 
 export type JournalDraft = Omit<JournalEntry, 'id'>;
+export const EMPTY_JOURNAL_ENTRIES: readonly JournalEntry[] = [];
 type JournalState = {
   entries: JournalEntry[];
   addEntry: (draft: JournalDraft) => string;
